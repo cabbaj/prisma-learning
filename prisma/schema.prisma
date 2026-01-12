@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Frequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  googleId  String   @unique @map("google_id") // @map = convert googleId to google_id in database
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  habits    Habit[] // this is the one-to-many relationship, It does not create a new table in database but tells prisma that a user can have multiple habits
+
+  @@map("users") // @@map = tell prisma to create a table named users
+}
+
+model Habit {
+  id          Int        @id @default(autoincrement())
+  userId      Int        @map("user_id") // this is the foreign key
+  user        User       @relation(fields: [userId], references: [id]) // @relation = create a foreign key for userId field, and this field doesnt create a new table in database
+  title       String
+  frequency   Frequency
+  targetValue Int        @map("target_value")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  logs        HabitLog[] // tell prisma that a habit can have multiple logs
+
+  @@map("habits")
+}
+
+// this table is for record a change of habit value
+model HabitLog {
+  id        Int      @id @default(autoincrement())
+  habitId   Int      @map("habits_id")
+  habit     Habit    @relation(fields: [habitId], references: [id])
+  date      DateTime
+  value     Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("habit_logs")
+}
